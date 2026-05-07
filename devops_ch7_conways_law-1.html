@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conway's Law in Practice  |  DevOps Handbook Ch.7  |  Foundation Education</title>
+<meta name="description" content="An interactive walkthrough of Chapter 7 of The DevOps Handbook: how to design organisation and architecture with Conway's Law in mind. Functional vs Market orientation, team sizing, loosely coupled architecture, and the Target API case study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0A1628; --ink-soft:#1A2942;
+  --paper:#FFFFFF; --cream:#F8F6F2; --cream-deep:#EFEBE3;
+  --line:#E5E1D8; --line-soft:#F0EDE6;
+  --copper:#B85C38; --copper-deep:#8E4528;
+  --gold:#C9A961;
+  --muted:#5A6478; --muted-soft:#8A93A6;
+  --green:#2D5F4E; --green-light:#7FA88D;
+  --red:#A84032; --red-soft:#C46757;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Manrope',-apple-system,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  background:var(--paper);
+  color:var(--ink);
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+button,input{font-family:inherit;cursor:pointer;border:none;background:none}
+a{color:inherit;text-decoration:none}
+
+/* ============ NAV ============ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:rgba(255,255,255,0.94);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line-soft);
+}
+.nav-inner{
+  max-width:1280px;margin:0 auto;
+  padding:18px 32px;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+}
+.brand{
+  font-family:var(--serif);font-weight:500;
+  font-size:18px;letter-spacing:0.18em;color:var(--ink);
+  white-space:nowrap;
+}
+.brand .dot{color:var(--copper);font-size:22px;line-height:0;vertical-align:middle}
+.brand-sub{
+  display:block;font-family:var(--sans);
+  font-size:8px;font-weight:500;letter-spacing:0.32em;
+  color:var(--muted-soft);margin-top:3px;
+  text-transform:uppercase;
+}
+.section-jumper{
+  display:flex;gap:4px;align-items:center;
+  flex:1;justify-content:center;
+  overflow-x:auto;
+}
+.jump-link{
+  font-family:var(--mono);font-size:10px;
+  letter-spacing:0.08em;color:var(--muted);
+  padding:8px 10px;
+  white-space:nowrap;
+  transition:all 0.2s;
+  border-radius:1px;
+}
+.jump-link:hover{color:var(--copper)}
+.jump-link.active{color:var(--paper);background:var(--ink)}
+.module-tag{
+  font-family:var(--mono);font-size:10px;
+  color:var(--muted);letter-spacing:0.1em;
+  white-space:nowrap;
+}
+
+/* ============ MAIN ============ */
+main{padding-top:80px}
+.container{max-width:1280px;margin:0 auto;padding:0 32px}
+.container-prose{max-width:780px;margin:0 auto;padding:0 32px}
+
+/* ============ HERO ============ */
+.hero{
+  padding:80px 0 100px;
+  border-bottom:1px solid var(--line);
+}
+.eyebrow{
+  font-family:var(--mono);font-size:11px;
+  letter-spacing:0.15em;font-weight:500;
+  color:var(--copper);text-transform:uppercase;
+  margin-bottom:24px;
+}
+.hero h1{
+  font-family:var(--serif);
+  font-size:clamp(40px,6vw,80px);
+  font-weight:300;line-height:1.0;
+  letter-spacing:-0.04em;margin-bottom:24px;
+  max-width:1000px;
+}
+.hero h1 em{font-style:italic;color:var(--copper);font-weight:400}
+.hero .lead{
+  font-size:19px;color:var(--muted);
+  font-weight:300;line-height:1.55;
+  max-width:720px;margin-bottom:48px;
+}
+.hero-meta{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1px;background:var(--line);
+  border:1px solid var(--line);max-width:900px;
+}
+.hero-meta-item{
+  background:var(--paper);padding:24px 20px;
+}
+.hero-meta-label{
+  font-family:var(--mono);font-size:10px;
+  color:var(--muted-soft);letter-spacing:0.1em;
+  margin-bottom:8px;text-transform:uppercase;
+}
+.hero-meta-value{
+  font-family:var(--serif);font-size:22px;
+  font-weight:500;letter-spacing:-0.01em;
+  color:var(--ink);line-height:1.2;
+}
+
+/* ============ SECTION ============ */
+.section{
+  padding:100px 0;
+  border-bottom:1px solid var(--line);
+  scroll-margin-top:100px;
+}
+.section-num{
+  font-family:var(--mono);font-size:12px;
+  color:var(--copper);letter-spacing:0.1em;
+  margin-bottom:16px;font-weight:500;
+}
+.section h2{
+  font-family:var(--serif);
+  font-size:clamp(36px,5vw,60px);
+  font-weight:300;line-height:1.05;
+  letter-spacing:-0.03em;margin-bottom:24px;
+  max-width:900px;
+}
+.section h2 em{font-style:italic;color:var(--copper);font-weight:400}
+.section .section-lead{
+  font-size:18px;color:var(--muted);
+  line-height:1.6;font-weight:300;
+  max-width:720px;margin-bottom:48px;
+}
+.section .body-text{
+  font-size:16px;color:var(--ink-soft);
+  line-height:1.7;max-width:720px;
+}
+.section .body-text + .body-text{margin-top:18px}
+.section .body-text strong{color:var(--ink);font-weight:600}
+
+/* ============ THE LAW: HERO QUOTE ============ */
+.law-quote{
+  background:var(--cream);
+  padding:64px 56px;
+  margin:48px 0;
+  position:relative;
+  border-left:3px solid var(--copper);
+}
+.law-quote-mark{
+  position:absolute;top:24px;left:24px;
+  font-family:var(--serif);font-size:80px;
+  line-height:1;color:var(--copper);
+  opacity:0.25;
+}
+.law-quote-text{
+  font-family:var(--serif);font-style:italic;
+  font-size:clamp(22px,3vw,32px);
+  font-weight:400;line-height:1.35;
+  letter-spacing:-0.01em;color:var(--ink);
+  max-width:780px;
+  margin-left:60px;
+}
+.law-quote-author{
+  display:block;margin-top:20px;margin-left:60px;
+  font-family:var(--sans);font-style:normal;
+  font-size:13px;font-weight:600;letter-spacing:0.15em;
+  text-transform:uppercase;color:var(--copper);
+}
+
+/* ============ COMPARISON: FUNCTIONAL vs MARKET ============ */
+.comparison-tabs{
+  display:flex;gap:0;
+  border-bottom:1px solid var(--line);
+  margin:48px 0 32px;
+}
+.tab-btn{
+  flex:1;padding:20px 24px;
+  font-size:14px;font-weight:600;
+  letter-spacing:0.05em;color:var(--muted);
+  border-bottom:3px solid transparent;
+  transition:all 0.25s;text-align:center;
+}
+.tab-btn.active{
+  color:var(--ink);
+  border-bottom-color:var(--copper);
+}
+.tab-btn:hover:not(.active){color:var(--ink)}
+.tab-btn .tab-num{
+  display:block;font-family:var(--mono);
+  font-size:10px;color:var(--copper);
+  letter-spacing:0.15em;margin-bottom:6px;
+}
+
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeIn 0.4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.tab-content{
+  display:grid;grid-template-columns:1.2fr 1fr;
+  gap:48px;align-items:start;
+}
+.tab-text h3{
+  font-family:var(--serif);font-size:28px;
+  font-weight:500;letter-spacing:-0.02em;
+  margin-bottom:16px;
+}
+.tab-text h3 em{color:var(--copper);font-style:italic}
+.tab-text p{
+  font-size:15px;color:var(--ink-soft);
+  line-height:1.7;margin-bottom:18px;
+}
+.tab-text p strong{color:var(--ink);font-weight:600}
+.tab-text .pros-cons{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:16px;margin-top:24px;
+}
+.pros-list,.cons-list{
+  background:var(--cream);padding:20px;
+}
+.pros-list .label,.cons-list .label{
+  font-family:var(--mono);font-size:10px;
+  letter-spacing:0.15em;font-weight:600;
+  text-transform:uppercase;margin-bottom:12px;
+}
+.pros-list .label{color:var(--green)}
+.cons-list .label{color:var(--red)}
+.pros-list ul,.cons-list ul{list-style:none}
+.pros-list li,.cons-list li{
+  font-size:13px;color:var(--ink-soft);
+  line-height:1.5;padding:6px 0;
+  padding-left:18px;position:relative;
+}
+.pros-list li::before{
+  content:'+';position:absolute;left:0;top:6px;
+  color:var(--green);font-weight:700;
+}
+.cons-list li::before{
+  content:'−';position:absolute;left:0;top:6px;
+  color:var(--red);font-weight:700;
+}
+
+/* ============ DIAGRAM CONTAINERS ============ */
+.diagram-box{
+  background:var(--paper);
+  border:1px solid var(--line);
+  padding:32px;
+  position:sticky;top:100px;
+}
+.diagram-box svg{width:100%;height:auto;display:block}
+.diagram-caption{
+  font-family:var(--mono);font-size:10px;
+  color:var(--muted);letter-spacing:0.1em;
+  margin-top:16px;text-align:center;
+  text-transform:uppercase;
+}
+
+/* ============ TEAM SIZE INTERACTIVE ============ */
+.team-interactive{
+  background:var(--cream);
+  padding:48px;
+  margin:48px 0;
+}
+.team-control{
+  display:flex;align-items:center;gap:24px;
+  margin-bottom:32px;flex-wrap:wrap;
+}
+.team-control label{
+  font-family:var(--mono);font-size:12px;
+  color:var(--muted);letter-spacing:0.1em;
+  text-transform:uppercase;font-weight:500;
+}
+.team-control input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:280px;height:3px;background:var(--line);
+  outline:none;border-radius:2px;
+}
+.team-control input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:22px;height:22px;border-radius:50%;
+  background:var(--copper);cursor:pointer;
+  transition:transform 0.2s;
+}
+.team-control input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+.team-control input[type=range]::-moz-range-thumb{
+  width:22px;height:22px;border-radius:50%;
+  background:var(--copper);cursor:pointer;border:none;
+}
+.team-size-display{
+  font-family:var(--serif);font-size:48px;
+  font-weight:400;color:var(--ink);
+  letter-spacing:-0.02em;line-height:1;
+}
+.team-size-display .label{
+  display:block;font-family:var(--sans);
+  font-size:12px;color:var(--muted);
+  letter-spacing:0.1em;text-transform:uppercase;
+  font-weight:500;margin-top:6px;
+}
+
+.team-grid{
+  display:grid;
+  grid-template-columns:repeat(20,1fr);
+  gap:6px;
+  min-height:60px;
+  align-items:center;
+  margin:32px 0;
+}
+.team-person{
+  width:24px;height:24px;
+  border-radius:50%;
+  background:var(--copper);
+  transition:all 0.3s ease;
+}
+
+.team-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:var(--line);
+  border:1px solid var(--line);margin-top:24px;
+}
+.team-stat{
+  background:var(--paper);padding:24px 20px;
+}
+.team-stat-label{
+  font-family:var(--mono);font-size:10px;
+  color:var(--muted);letter-spacing:0.1em;
+  margin-bottom:8px;text-transform:uppercase;
+}
+.team-stat-value{
+  font-family:var(--serif);font-size:28px;
+  font-weight:400;color:var(--ink);
+  line-height:1;letter-spacing:-0.02em;
+}
+.team-stat-value .small{
+  font-size:14px;color:var(--copper);
+}
+.team-stat-meta{
+  font-size:11px;color:var(--muted);
+  margin-top:8px;line-height:1.5;
+}
+.team-verdict{
+  margin-top:24px;padding:24px;
+  background:var(--paper);
+  border-left:3px solid var(--copper);
+  font-family:var(--serif);font-style:italic;
+  font-size:18px;line-height:1.5;color:var(--ink);
+  transition:border-color 0.3s;
+}
+.team-verdict.warn{border-left-color:var(--red)}
+.team-verdict.optimal{border-left-color:var(--green)}
+
+/* ============ STAFF TYPE COMPARISON (I/T/E shaped) ============ */
+.staff-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:24px;margin:48px 0;
+}
+.staff-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  padding:32px 28px;
+  cursor:pointer;
+  transition:all 0.3s;
+  position:relative;
+}
+.staff-card:hover{border-color:var(--copper);transform:translateY(-2px)}
+.staff-card.featured{
+  background:var(--ink);color:var(--paper);
+}
+.staff-card.featured h4{color:var(--paper)}
+.staff-card.featured .staff-shape{color:var(--gold)}
+.staff-card.featured ul li{color:rgba(255,255,255,0.8)}
+.staff-card.featured .staff-tag{background:var(--gold);color:var(--ink)}
+
+.staff-shape{
+  font-family:var(--serif);font-size:64px;
+  font-weight:300;color:var(--copper);
+  line-height:1;letter-spacing:-0.04em;
+  margin-bottom:16px;
+}
+.staff-card h4{
+  font-family:var(--serif);font-size:22px;
+  font-weight:500;letter-spacing:-0.01em;
+  margin-bottom:8px;
+}
+.staff-card .staff-sub{
+  font-family:var(--mono);font-size:11px;
+  color:var(--muted);letter-spacing:0.08em;
+  text-transform:uppercase;margin-bottom:20px;
+}
+.staff-card.featured .staff-sub{color:rgba(255,255,255,0.5)}
+.staff-card ul{list-style:none}
+.staff-card ul li{
+  font-size:13px;color:var(--ink-soft);
+  line-height:1.55;padding:8px 0;
+  border-bottom:1px solid var(--line-soft);
+}
+.staff-card.featured ul li{border-bottom-color:rgba(255,255,255,0.1)}
+.staff-card ul li:last-child{border-bottom:none}
+.staff-tag{
+  display:inline-block;
+  font-family:var(--mono);font-size:10px;
+  letter-spacing:0.1em;font-weight:600;
+  color:var(--paper);background:var(--copper);
+  padding:5px 10px;
+  margin-top:16px;text-transform:uppercase;
+}
+
+/* ============ ARCHITECTURE COMPARISON ============ */
+.arch-section{padding:100px 0;background:var(--cream)}
+.arch-toggle{
+  display:flex;gap:0;margin:32px 0 24px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  padding:4px;width:fit-content;
+}
+.arch-toggle button{
+  padding:12px 24px;font-size:13px;font-weight:600;
+  letter-spacing:0.05em;color:var(--muted);
+  transition:all 0.2s;
+}
+.arch-toggle button.active{background:var(--ink);color:var(--paper)}
+.arch-stage{
+  background:var(--paper);
+  padding:48px;border:1px solid var(--line);
+}
+.arch-stage h3{
+  font-family:var(--serif);font-size:26px;
+  font-weight:500;margin-bottom:16px;
+}
+.arch-stage h3 em{color:var(--copper);font-style:italic}
+.arch-stage p{
+  font-size:15px;color:var(--ink-soft);
+  line-height:1.7;margin-bottom:24px;
+  max-width:720px;
+}
+
+/* ============ CASE STUDY ============ */
+.case-section{
+  background:var(--ink);color:var(--paper);
+  padding:120px 0;
+}
+.case-section .section-num{color:var(--gold)}
+.case-section h2{color:var(--paper)}
+.case-section h2 em{color:var(--gold)}
+.case-section .section-lead{color:rgba(255,255,255,0.7)}
+.case-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:60px;margin-top:48px;
+}
+.case-narrative h3{
+  color:var(--paper);font-size:22px;
+  font-weight:500;margin-bottom:16px;letter-spacing:-0.01em;
+}
+.case-narrative p{
+  font-size:15px;color:rgba(255,255,255,0.78);
+  line-height:1.7;margin-bottom:18px;
+}
+.case-narrative p strong{color:var(--paper);font-weight:600}
+.case-quote{
+  font-family:var(--serif);font-style:italic;
+  font-size:18px;line-height:1.5;
+  color:var(--gold);padding:20px 24px;
+  border-left:2px solid var(--gold);
+  margin:24px 0;
+}
+.case-metrics{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:16px;margin-top:32px;
+}
+.case-metric{
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.12);
+  padding:24px;
+}
+.case-metric-label{
+  font-family:var(--mono);font-size:10px;
+  color:var(--gold);letter-spacing:0.1em;
+  margin-bottom:10px;text-transform:uppercase;
+}
+.case-metric-value{
+  font-family:var(--serif);font-size:36px;
+  font-weight:400;line-height:1;
+  letter-spacing:-0.02em;color:var(--paper);
+  margin-bottom:8px;
+}
+.case-metric-value .pct{color:var(--copper);font-size:24px}
+.case-metric-meta{
+  font-size:12px;color:rgba(255,255,255,0.6);
+  line-height:1.5;
+}
+
+/* ============ KNOWLEDGE CHECK ============ */
+.quiz-section{padding:100px 0}
+.quiz-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  padding:40px;
+  margin-bottom:20px;
+}
+.quiz-q{
+  font-family:var(--serif);font-size:22px;
+  font-weight:500;letter-spacing:-0.01em;
+  margin-bottom:24px;line-height:1.3;
+}
+.quiz-q .q-num{
+  font-family:var(--mono);font-size:12px;
+  color:var(--copper);letter-spacing:0.1em;
+  display:block;margin-bottom:8px;font-weight:500;
+  text-transform:uppercase;
+}
+.quiz-options{display:flex;flex-direction:column;gap:8px}
+.quiz-option{
+  padding:14px 20px;
+  background:var(--cream);
+  border:1px solid var(--line);
+  font-size:14px;color:var(--ink);
+  text-align:left;
+  transition:all 0.2s;
+}
+.quiz-option:hover{border-color:var(--copper);background:var(--paper)}
+.quiz-option.correct{
+  background:var(--green);color:var(--paper);
+  border-color:var(--green);
+}
+.quiz-option.wrong{
+  background:var(--red);color:var(--paper);
+  border-color:var(--red);
+}
+.quiz-option.disabled{cursor:not-allowed;opacity:0.7}
+.quiz-feedback{
+  display:none;
+  margin-top:16px;padding:16px 20px;
+  background:var(--cream);
+  border-left:3px solid var(--copper);
+  font-size:14px;color:var(--ink-soft);
+  line-height:1.6;
+}
+.quiz-feedback.show{display:block}
+.quiz-feedback strong{font-family:var(--serif);font-style:italic}
+
+/* ============ TAKEAWAYS ============ */
+.takeaways{
+  padding:100px 0;background:var(--cream);
+}
+.takeaway-list{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:24px;margin-top:48px;
+}
+.takeaway{
+  background:var(--paper);padding:32px;
+  border-left:3px solid var(--copper);
+}
+.takeaway-num{
+  font-family:var(--serif);font-size:48px;
+  font-weight:300;color:var(--copper);
+  line-height:1;letter-spacing:-0.04em;
+  margin-bottom:16px;
+}
+.takeaway h4{
+  font-family:var(--serif);font-size:20px;
+  font-weight:500;margin-bottom:12px;
+  letter-spacing:-0.01em;
+}
+.takeaway p{
+  font-size:14px;color:var(--ink-soft);
+  line-height:1.65;
+}
+
+/* ============ FOOTER ============ */
+footer{
+  background:var(--ink);color:var(--paper);
+  padding:64px 0 32px;
+}
+.footer-inner{
+  max-width:1280px;margin:0 auto;padding:0 32px;
+  display:grid;grid-template-columns:2fr 1fr 1fr;
+  gap:48px;
+}
+.footer-inner .brand{color:var(--paper)}
+.footer-inner p{
+  font-size:13px;color:rgba(255,255,255,0.6);
+  line-height:1.6;margin-top:16px;max-width:400px;
+}
+.footer-col h4{
+  font-family:var(--sans);font-size:11px;
+  font-weight:700;letter-spacing:0.18em;
+  text-transform:uppercase;color:var(--gold);
+  margin-bottom:20px;
+}
+.footer-col ul{list-style:none}
+.footer-col ul li{margin-bottom:10px}
+.footer-col ul a{
+  font-size:13px;color:rgba(255,255,255,0.7);
+  transition:color 0.2s;
+}
+.footer-col ul a:hover{color:var(--gold)}
+.footer-bottom{
+  max-width:1280px;margin:48px auto 0;padding:24px 32px 0;
+  border-top:1px solid rgba(255,255,255,0.1);
+  font-family:var(--serif);font-style:italic;
+  font-size:12px;color:rgba(255,255,255,0.5);
+  line-height:1.5;
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:1024px){
+  .tab-content{grid-template-columns:1fr;gap:32px}
+  .case-grid{grid-template-columns:1fr;gap:40px}
+  .takeaway-list{grid-template-columns:1fr}
+  .staff-grid{grid-template-columns:1fr}
+  .diagram-box{position:static}
+  .footer-inner{grid-template-columns:1fr}
+  .section-jumper{display:none}
+}
+@media (max-width:640px){
+  .container,.nav-inner{padding:0 20px}
+  .container-prose{padding:0 20px}
+  .section{padding:64px 0}
+  .hero{padding:48px 0 64px}
+  .hero-meta{grid-template-columns:1fr 1fr}
+  .law-quote{padding:48px 32px}
+  .law-quote-mark{font-size:48px;top:8px;left:12px}
+  .law-quote-text{margin-left:32px}
+  .law-quote-author{margin-left:32px}
+  .comparison-tabs{flex-direction:column}
+  .tab-text .pros-cons{grid-template-columns:1fr}
+  .team-interactive{padding:32px 24px}
+  .team-grid{grid-template-columns:repeat(10,1fr)}
+  .team-stats{grid-template-columns:1fr}
+  .case-metrics{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav>
+  <div class="nav-inner">
+    <a href="#top" class="brand">FOUNDATION<span class="dot">.</span>
+      <span class="brand-sub">Education</span>
+    </a>
+    <div class="section-jumper">
+      <a href="#law" class="jump-link">01 LAW</a>
+      <a href="#orientation" class="jump-link">02 ORIENTATION</a>
+      <a href="#staff" class="jump-link">03 STAFF</a>
+      <a href="#funding" class="jump-link">04 FUNDING</a>
+      <a href="#architecture" class="jump-link">05 ARCHITECTURE</a>
+      <a href="#teams" class="jump-link">06 TEAMS</a>
+      <a href="#case" class="jump-link">07 CASE</a>
+      <a href="#quiz" class="jump-link">08 QUIZ</a>
+    </div>
+    <span class="module-tag">DEVOPS HANDBOOK  ·  CHAPTER 7</span>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">DEVOPS EDUCATION  /  MODULE 02</div>
+      <h1>How to design organisation and architecture with <em>Conway's Law</em> in mind.</h1>
+      <p class="lead">An interactive walkthrough of Chapter 7 of <em>The DevOps Handbook</em> by Kim, Humble, Debois, and Willis. Eight learning blocks with diagrams, comparisons, an interactive team-size simulator, and a knowledge check at the end.</p>
+
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Source</div>
+          <div class="hero-meta-value">Chapter 7</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Format</div>
+          <div class="hero-meta-value">Interactive</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Duration</div>
+          <div class="hero-meta-value">25 min</div>
+        </div>
+        <div class="hero-meta-item">
+          <div class="hero-meta-label">Level</div>
+          <div class="hero-meta-value">Practitioner</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 01: THE LAW ============ -->
+  <section class="section" id="law">
+    <div class="container-prose">
+      <div class="section-num">01  /  THE LAW</div>
+      <h2>The shape of your software is the shape of your <em>organisation</em>.</h2>
+      <p class="section-lead">In 1968, Melvin Conway observed something that has aged into one of the most reliable laws in software engineering. The architecture of every system mirrors the communication structure of the team that built it.</p>
+
+      <p class="body-text"><strong>The original observation was almost casual.</strong> A research organisation of eight people was commissioned to produce two compilers, one for COBOL and one for ALGOL. Five engineers were assigned to COBOL. Three to ALGOL. The COBOL compiler ran in five phases. The ALGOL compiler ran in three.</p>
+
+      <p class="body-text">From this, Conway derived a rule that has held for nearly six decades.</p>
+
+      <div class="law-quote">
+        <span class="law-quote-mark">"</span>
+        <div class="law-quote-text">Organisations which design systems are constrained to produce designs which are copies of the communication structures of these organisations.</div>
+        <span class="law-quote-author">Melvin Conway, 1968</span>
+      </div>
+
+      <p class="body-text">Eric Raymond restated it more bluntly in <em>The Cathedral and the Bazaar</em>: <strong>if you have four groups working on a compiler, you will get a four-pass compiler.</strong> The implication runs both ways. You cannot redesign the architecture without redesigning the team. You cannot redesign the team without inheriting the architecture you already had.</p>
+
+      <p class="body-text">For DevOps, this is not philosophy. It is the central design constraint. Every other practice in the discipline (continuous delivery, automated testing, fast feedback loops, deployment safety) sits on top of an organisational structure that either enables fast flow or destroys it. Conway's Law tells us we have to design the organisation first.</p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 02: ORIENTATION ============ -->
+  <section class="section" id="orientation">
+    <div class="container">
+      <div class="section-num">02  /  ORIENTATION</div>
+      <h2>Functional vs Market: the choice that <em>shapes</em> everything else.</h2>
+      <p class="section-lead">There are two dominant ways to organise an engineering function. Each optimises for a different outcome. Most enterprises drift into functional orientation by default, then wonder why their delivery feels slow.</p>
+
+      <div class="comparison-tabs">
+        <button class="tab-btn active" data-tab="functional">
+          <span class="tab-num">MODE A  /  TRADITIONAL</span>
+          Functional Orientation
+        </button>
+        <button class="tab-btn" data-tab="market">
+          <span class="tab-num">MODE B  /  DEVOPS</span>
+          Market Orientation
+        </button>
+      </div>
+
+      <div class="tab-panel active" id="tab-functional">
+        <div class="tab-content">
+          <div class="tab-text">
+            <h3>Optimised for <em>cost</em>, not for speed.</h3>
+            <p>Teams are organised by specialty. Database administrators in one group. Network administrators in another. Server administrators in a third. Quality assurance and information security as separate functions reporting to separate leaders.</p>
+            <p><strong>The logic is consistent on paper.</strong> Specialists are cheaper per hour than generalists. Centralised functions appear to give economies of scale. Headcount looks efficient on the org chart.</p>
+            <p>The cost shows up downstream. Every change requires tickets across multiple groups. Every deployment becomes a coordination problem. Every product team competes with every other product team for the same scarce specialist cycles, and the work waits in queues at every handoff.</p>
+
+            <div class="pros-cons">
+              <div class="pros-list">
+                <div class="label">When it works</div>
+                <ul>
+                  <li>Low frequency of changes</li>
+                  <li>Stable, well-understood systems</li>
+                  <li>Strong shared platform foundation</li>
+                </ul>
+              </div>
+              <div class="cons-list">
+                <div class="label">Where it breaks</div>
+                <ul>
+                  <li>Long lead times, big queues</li>
+                  <li>Poor handoffs, rework, defects</li>
+                  <li>Specialists insensitive to downstream waste</li>
+                  <li>Innovation crawls at the slowest team's pace</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="diagram-box">
+            <svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg">
+              <!-- Product teams at top -->
+              <g>
+                <rect x="20" y="20" width="100" height="40" fill="#F8F6F2" stroke="#E5E1D8" stroke-width="1"/>
+                <text x="70" y="36" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#5A6478">PRODUCT TEAM A</text>
+                <text x="70" y="50" text-anchor="middle" font-family="Manrope" font-size="9" fill="#8A93A6">developers</text>
+
+                <rect x="150" y="20" width="100" height="40" fill="#F8F6F2" stroke="#E5E1D8" stroke-width="1"/>
+                <text x="200" y="36" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#5A6478">PRODUCT TEAM B</text>
+                <text x="200" y="50" text-anchor="middle" font-family="Manrope" font-size="9" fill="#8A93A6">developers</text>
+
+                <rect x="280" y="20" width="100" height="40" fill="#F8F6F2" stroke="#E5E1D8" stroke-width="1"/>
+                <text x="330" y="36" text-anchor="middle" font-family="Manrope" font-size="9" font-weight="600" fill="#5A6478">PRODUCT TEAM C</text>
+                <text x="330" y="50" text-anchor="middle" font-family="Manrope" font-size="9" fill="#8A93A6">developers</text>
+              </g>
+
+              <!-- Tickets converge -->
+              <g stroke="#B85C38" stroke-width="1.5" fill="none">
+                <path d="M 70 60 Q 70 100, 200 110"/>
+                <path d="M 200 60 L 200 110"/>
+                <path d="M 330 60 Q 330 100, 200 110"/>
+              </g>
+              <text x="200" y="100" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#B85C38" font-style="italic">tickets</text>
+
+              <!-- Bottleneck symbol -->
+              <circle cx="200" cy="125" r="12" fill="#B85C38"/>
+              <text x="200" y="129" text-anchor="middle" font-family="Manrope" font-size="14" font-weight="700" fill="#FFFFFF">!</text>
+
+              <!-- Centralised Ops box -->
+              <rect x="60" y="160" width="280" height="170" fill="#0A1628" stroke="#0A1628"/>
+              <text x="200" y="186" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="500" fill="#FFFFFF">Centralised IT Operations</text>
+              <text x="200" y="202" text-anchor="middle" font-family="JetBrains Mono" font-size="9" letter-spacing="2" fill="#C9A961">OPTIMIZED FOR COST</text>
+
+              <!-- Specialist groups inside -->
+              <rect x="76" y="220" width="64" height="44" fill="#1A2942" stroke="#3A4A5E" stroke-width="0.5"/>
+              <text x="108" y="240" text-anchor="middle" font-family="Manrope" font-size="9" fill="#FFFFFF">Network</text>
+              <text x="108" y="252" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.6)">team</text>
+
+              <rect x="148" y="220" width="64" height="44" fill="#1A2942" stroke="#3A4A5E" stroke-width="0.5"/>
+              <text x="180" y="240" text-anchor="middle" font-family="Manrope" font-size="9" fill="#FFFFFF">DB</text>
+              <text x="180" y="252" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.6)">team</text>
+
+              <rect x="220" y="220" width="64" height="44" fill="#1A2942" stroke="#3A4A5E" stroke-width="0.5"/>
+              <text x="252" y="240" text-anchor="middle" font-family="Manrope" font-size="9" fill="#FFFFFF">Server</text>
+              <text x="252" y="252" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.6)">team</text>
+
+              <rect x="76" y="272" width="100" height="44" fill="#1A2942" stroke="#3A4A5E" stroke-width="0.5"/>
+              <text x="126" y="292" text-anchor="middle" font-family="Manrope" font-size="9" fill="#FFFFFF">Service desk</text>
+
+              <rect x="184" y="272" width="100" height="44" fill="#1A2942" stroke="#3A4A5E" stroke-width="0.5"/>
+              <text x="234" y="292" text-anchor="middle" font-family="Manrope" font-size="9" fill="#FFFFFF">QA &amp; Infosec</text>
+
+              <text x="200" y="346" text-anchor="middle" font-family="Manrope" font-size="9" fill="#8A93A6" font-style="italic">All work flows through one funnel</text>
+            </svg>
+            <div class="diagram-caption">Functional orientation</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-market">
+        <div class="tab-content">
+          <div class="tab-text">
+            <h3>Optimised for <em>speed</em>, with shared platform underneath.</h3>
+            <p>Teams are organised around the customer outcome they own. Each product team is cross-functional, containing development, operations, quality, and security competencies inside its boundary. Each team can independently design, build, deploy, and run its service.</p>
+            <p><strong>The logic is different.</strong> Speed of feedback to the customer matters more than headcount efficiency. A team that can ship without waiting for another team is faster, learns more, and builds quality in.</p>
+            <p>The model is supported by a platform team underneath, which provides the shared infrastructure (build, deploy, observability, security tooling) that every product team consumes self-service. The platform team is itself a product team. Its customers are the other product teams.</p>
+
+            <div class="pros-cons">
+              <div class="pros-list">
+                <div class="label">What it enables</div>
+                <ul>
+                  <li>Independent deploy cadence per team</li>
+                  <li>Fast feedback from production</li>
+                  <li>Clear ownership and accountability</li>
+                  <li>Innovation at the team's natural pace</li>
+                </ul>
+              </div>
+              <div class="cons-list">
+                <div class="label">What it demands</div>
+                <ul>
+                  <li>Generalist culture and hiring</li>
+                  <li>Investment in shared platform</li>
+                  <li>Loosely coupled architecture</li>
+                  <li>Mature SRE and observability practice</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="diagram-box">
+            <svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg">
+              <!-- Three independent product teams -->
+              <g>
+                <rect x="20" y="20" width="115" height="100" fill="#0A1628"/>
+                <text x="77" y="42" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Team A</text>
+                <text x="77" y="58" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="1" fill="#C9A961">CROSS-FUNCTIONAL</text>
+                <line x1="32" y1="68" x2="122" y2="68" stroke="rgba(255,255,255,0.15)"/>
+                <text x="77" y="83" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.8)">Dev · Ops · QA</text>
+                <text x="77" y="97" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.8)">Security · Design</text>
+                <text x="77" y="113" text-anchor="middle" font-family="Manrope" font-size="8" font-style="italic" fill="#C9A961">→ deploys</text>
+
+                <rect x="143" y="20" width="115" height="100" fill="#0A1628"/>
+                <text x="200" y="42" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Team B</text>
+                <text x="200" y="58" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="1" fill="#C9A961">CROSS-FUNCTIONAL</text>
+                <line x1="155" y1="68" x2="245" y2="68" stroke="rgba(255,255,255,0.15)"/>
+                <text x="200" y="83" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.8)">Dev · Ops · QA</text>
+                <text x="200" y="97" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.8)">Security · Design</text>
+                <text x="200" y="113" text-anchor="middle" font-family="Manrope" font-size="8" font-style="italic" fill="#C9A961">→ deploys</text>
+
+                <rect x="266" y="20" width="115" height="100" fill="#0A1628"/>
+                <text x="323" y="42" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Team C</text>
+                <text x="323" y="58" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="1" fill="#C9A961">CROSS-FUNCTIONAL</text>
+                <line x1="278" y1="68" x2="368" y2="68" stroke="rgba(255,255,255,0.15)"/>
+                <text x="323" y="83" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.8)">Dev · Ops · QA</text>
+                <text x="323" y="97" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.8)">Security · Design</text>
+                <text x="323" y="113" text-anchor="middle" font-family="Manrope" font-size="8" font-style="italic" fill="#C9A961">→ deploys</text>
+              </g>
+
+              <!-- Self-serve arrows down to platform -->
+              <g stroke="#B85C38" stroke-width="1.5" fill="none" stroke-dasharray="3,3">
+                <line x1="77" y1="125" x2="77" y2="180"/>
+                <line x1="200" y1="125" x2="200" y2="180"/>
+                <line x1="323" y1="125" x2="323" y2="180"/>
+              </g>
+              <text x="200" y="155" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#B85C38" font-style="italic">self-serve</text>
+
+              <!-- Platform foundation -->
+              <rect x="20" y="190" width="361" height="80" fill="#F8F6F2" stroke="#B85C38" stroke-width="2"/>
+              <text x="200" y="216" text-anchor="middle" font-family="Fraunces" font-size="16" font-weight="500" fill="#0A1628">Platform Team</text>
+              <text x="200" y="232" text-anchor="middle" font-family="JetBrains Mono" font-size="9" letter-spacing="1.5" fill="#B85C38">SHARED INFRASTRUCTURE AS A SERVICE</text>
+              <text x="200" y="252" text-anchor="middle" font-family="Manrope" font-size="10" fill="#5A6478">Build · Deploy · Observe · Secure · Scale</text>
+
+              <!-- Production -->
+              <rect x="80" y="290" width="240" height="40" fill="#0A1628" stroke="#0A1628"/>
+              <text x="200" y="308" text-anchor="middle" font-family="Manrope" font-size="11" font-weight="600" fill="#C9A961">PRODUCTION</text>
+              <text x="200" y="322" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.6)">customers</text>
+
+              <text x="200" y="350" text-anchor="middle" font-family="Manrope" font-size="9" fill="#8A93A6" font-style="italic">Each team deploys independently</text>
+            </svg>
+            <div class="diagram-caption">Market orientation</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 03: STAFF ============ -->
+  <section class="section" id="staff">
+    <div class="container">
+      <div class="section-num">03  /  STAFF</div>
+      <h2>I-shape, T-shape, <em>E-shape</em>: who do you actually need?</h2>
+      <p class="section-lead">Cross-functional teams require a different kind of engineer. Not a deeper specialist, and not a shallower generalist. The DevOps Handbook proposes a third profile that absorbs variability and removes bottlenecks: the E-shaped engineer.</p>
+
+      <div class="staff-grid">
+        <div class="staff-card">
+          <div class="staff-shape">I</div>
+          <h4>I-Shaped</h4>
+          <div class="staff-sub">Specialist</div>
+          <ul>
+            <li>Deep expertise in one area</li>
+            <li>Very few skills outside the specialty</li>
+            <li>Always innovating in the depth</li>
+            <li>Creates bottlenecks quickly</li>
+            <li>Insensitive to downstream waste</li>
+            <li>Prevents planning flexibility</li>
+          </ul>
+          <span class="staff-tag">RIGID</span>
+        </div>
+
+        <div class="staff-card">
+          <div class="staff-shape">T</div>
+          <h4>T-Shaped</h4>
+          <div class="staff-sub">Generalist</div>
+          <ul>
+            <li>Deep expertise in one area</li>
+            <li>Broad skills across many areas</li>
+            <li>Can step up to remove bottlenecks</li>
+            <li>Sensitive to downstream waste and impact</li>
+            <li>Helps make planning flexible</li>
+            <li>Absorbs variability across the system</li>
+          </ul>
+          <span class="staff-tag">FLEXIBLE</span>
+        </div>
+
+        <div class="staff-card featured">
+          <div class="staff-shape">E</div>
+          <h4>E-Shaped</h4>
+          <div class="staff-sub">Experience · Expertise · Exploration · Execution</div>
+          <ul>
+            <li>Deep expertise in a few areas</li>
+            <li>Experience across many areas</li>
+            <li>Proven execution skills</li>
+            <li>Always innovating across boundaries</li>
+            <li>Almost limitless potential to grow</li>
+            <li>Reduces queues and wait times across teams</li>
+          </ul>
+          <span class="staff-tag">IDEAL</span>
+        </div>
+      </div>
+
+      <div class="container-prose" style="padding:0;margin-top:48px">
+        <p class="body-text">Specialists are cheaper to hire. Generalists are more expensive on the surface. The DevOps Handbook makes a clear claim: <strong>the business benefit of generalists, in flow and reduced waste, overwhelms the unit cost difference.</strong> Hiring two specialists for the price of one generalist looks efficient on the procurement spreadsheet and disastrous on the value stream.</p>
+        <p class="body-text">The cultural shift required is at least as important as the hiring shift. Teams that value people for their existing skills, rather than their ability to acquire new ones, drift toward what Carol Dweck calls a fixed mindset. Teams that value learning, rotate roles, and invest in cross-training build the conditions in which E-shaped engineers can develop. <strong>You hire generalists by training generalists, not by paying more for them on the open market.</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 04: FUNDING ============ -->
+  <section class="section" id="funding">
+    <div class="container-prose">
+      <div class="section-num">04  /  FUNDING</div>
+      <h2>Fund services and products. <em>Not</em> projects.</h2>
+      <p class="section-lead">The way an organisation funds its work decides almost everything about how that work behaves. Project funding produces project behaviour. Product funding produces product behaviour. The two are not the same.</p>
+
+      <p class="body-text">In the traditional model, development and test teams are assigned to a project, deliver against a budget and a scope, and are then reassigned to the next project as soon as funding runs out. <strong>Engineers never see the long-term consequences of their decisions.</strong> The customer feedback that would have made them better engineers arrives after they have moved on.</p>
+
+      <p class="body-text">The model also funds the wrong stage of the lifecycle. The earliest phase of a software product is the cheapest, the easiest, and the least valuable. The expensive, hard, valuable work happens later, in maintenance, integration, and evolution. Project budgets fund the easy phase and abandon the hard one.</p>
+
+      <p class="body-text">In a product-funded model, stable teams own a service or product on a continuing basis. They build a roadmap. They make commitments to internal and external customers. They live with the consequences of their decisions. <strong>The success metric is not whether the project shipped on time and on budget. It is whether the product delivered the business outcome it was funded to produce.</strong></p>
+
+      <p class="body-text">This is why John Lauderbach, VP of IT at Roche Bros. Supermarkets, said that a new application is like a free puppy. The upfront capital cost is rarely what kills you. The ongoing maintenance and support is what kills you. Project funding does not see the puppy. Product funding does.</p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 05: ARCHITECTURE ============ -->
+  <section class="arch-section section" id="architecture">
+    <div class="container-prose">
+      <div class="section-num">05  /  ARCHITECTURE</div>
+      <h2>Loosely coupled architecture is the <em>only</em> kind that scales.</h2>
+      <p class="section-lead">If teams are small and independent, but the architecture is tightly coupled, every change still requires coordination across every team. The team structure does not save you. The architecture has to match.</p>
+      <p class="body-text">Tightly coupled architectures force every team to talk to every other team. Loosely coupled architectures let each team move at its own pace, deploy independently, and fail in isolation when things go wrong.</p>
+      <p class="body-text"><strong>Bounded contexts</strong>, a concept from Eric Evans's <em>Domain-Driven Design</em>, are the design pattern that makes this possible. Each service exposes an API. Other services interact through that API and never with the internal data structures or database schemas. A team can change everything inside its boundary without breaking anything outside it.</p>
+    </div>
+
+    <div class="container">
+      <div class="arch-toggle">
+        <button class="active" data-arch="tight">Tightly coupled</button>
+        <button data-arch="loose">Loosely coupled</button>
+      </div>
+
+      <div class="arch-stage" id="archDisplay">
+        <h3>Tightly coupled <em>architecture</em></h3>
+        <p>Every change ripples through every other service. Testing requires recreating the entire integrated system. Lead times measured in weeks or months. Developer productivity falls as system complexity grows.</p>
+
+        <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg" id="archSvg" style="max-width:100%;height:auto">
+          <!-- Tight: nodes connected to a shared monolith database -->
+          <g id="tightDiagram">
+            <rect x="40" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+            <text x="100" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service A</text>
+            <text x="100" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team A</text>
+
+            <rect x="180" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+            <text x="240" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service B</text>
+            <text x="240" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team B</text>
+
+            <rect x="320" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+            <text x="380" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service C</text>
+            <text x="380" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team C</text>
+
+            <rect x="460" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+            <text x="520" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service D</text>
+            <text x="520" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team D</text>
+
+            <rect x="600" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+            <text x="660" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service E</text>
+            <text x="660" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team E</text>
+
+            <!-- All converge to a single shared database -->
+            <g stroke="#B85C38" stroke-width="1.5" fill="none">
+              <line x1="100" y1="90" x2="380" y2="170"/>
+              <line x1="240" y1="90" x2="380" y2="170"/>
+              <line x1="380" y1="90" x2="380" y2="170"/>
+              <line x1="520" y1="90" x2="380" y2="170"/>
+              <line x1="660" y1="90" x2="380" y2="170"/>
+              <!-- Cross dependencies between services -->
+              <path d="M 160 65 L 180 65" stroke-dasharray="3,3"/>
+              <path d="M 300 65 L 320 65" stroke-dasharray="3,3"/>
+              <path d="M 440 65 L 460 65" stroke-dasharray="3,3"/>
+              <path d="M 580 65 L 600 65" stroke-dasharray="3,3"/>
+            </g>
+
+            <ellipse cx="380" cy="200" rx="180" ry="40" fill="#B85C38"/>
+            <text x="380" y="200" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="500" fill="#FFFFFF">Shared monolithic database</text>
+            <text x="380" y="218" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.85)" font-style="italic">single schema · everyone reads and writes</text>
+
+            <text x="400" y="270" text-anchor="middle" font-family="Manrope" font-size="10" fill="#A84032" font-weight="600">Any change requires coordination across every team</text>
+          </g>
+        </svg>
+
+        <div style="margin-top:32px;padding:20px 24px;background:#FBE9E5;border-left:3px solid #A84032">
+          <div style="font-family:var(--mono);font-size:10px;color:#A84032;letter-spacing:0.15em;font-weight:600;text-transform:uppercase;margin-bottom:8px">SYMPTOMS</div>
+          <div style="font-family:var(--serif);font-style:italic;font-size:15px;color:#0A1628;line-height:1.5">Long lead times. Integration testing takes weeks. Developer productivity falls. Releases require coordination meetings. Teams sit idle waiting for other teams.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 06: TEAM SIZE INTERACTIVE ============ -->
+  <section class="section" id="teams">
+    <div class="container">
+      <div class="section-num">06  /  TEAM SIZE</div>
+      <h2>The <em>two-pizza</em> team rule: a hard limit on coordination.</h2>
+      <p class="section-lead">Amazon adopted a rule during its 2002 architecture transformation: no team should be larger than can be fed with two pizzas. Roughly five to ten people. The reason is mathematical.</p>
+
+      <div class="container-prose" style="padding:0">
+        <p class="body-text">Communication overhead between team members does not scale linearly. It scales <strong>combinatorially</strong>. A team of five people has ten communication links. A team of ten has forty-five. A team of fifteen has one hundred and five. Doubling the team size more than quadruples the communication burden.</p>
+        <p class="body-text">Drag the slider below to see how this plays out. Watch what happens to the number of communication paths, the time spent in meetings, and the verdict on team health as size increases. The shape of the curve is the reason for the rule.</p>
+      </div>
+
+      <div class="team-interactive">
+        <div class="team-control">
+          <label>Team size</label>
+          <input type="range" id="teamSlider" min="1" max="30" value="8">
+          <div class="team-size-display">
+            <span id="teamSizeNum">8</span>
+            <span class="label">people</span>
+          </div>
+        </div>
+
+        <div class="team-grid" id="teamGrid"></div>
+
+        <div class="team-stats">
+          <div class="team-stat">
+            <div class="team-stat-label">Communication links</div>
+            <div class="team-stat-value" id="commLinks">28</div>
+            <div class="team-stat-meta">n × (n−1) ÷ 2 connections that need to stay aligned</div>
+          </div>
+          <div class="team-stat">
+            <div class="team-stat-label">Coordination overhead</div>
+            <div class="team-stat-value" id="overhead">14<span class="small">%</span></div>
+            <div class="team-stat-meta">Estimated time spent on cross-team alignment</div>
+          </div>
+          <div class="team-stat">
+            <div class="team-stat-label">Dunbar threshold</div>
+            <div class="team-stat-value" id="dunbar">5<span class="small">%</span></div>
+            <div class="team-stat-meta">Distance from Dunbar's 150-person limit</div>
+          </div>
+        </div>
+
+        <div class="team-verdict" id="teamVerdict">
+          Optimal range. A team this size can maintain shared understanding, deploy independently, and absorb new work without descending into coordination overhead.
+        </div>
+      </div>
+
+      <div class="container-prose" style="padding:0;margin-top:48px">
+        <p class="body-text">The two-pizza rule is not just about communication. It produces four downstream effects that DevOps practitioners care about deeply.</p>
+        <p class="body-text"><strong>Shared understanding.</strong> Small teams can keep a coherent mental model of the entire system they own. Large teams cannot, and inevitably fragment into sub-teams that need formal interfaces to communicate.</p>
+        <p class="body-text"><strong>Bounded growth rate.</strong> Limiting the team size limits the rate at which the system can evolve. This sounds like a constraint, but it preserves the team's ability to maintain a shared mental model as the system grows.</p>
+        <p class="body-text"><strong>Decentralised authority.</strong> Each two-pizza team is given a fitness function: a single business metric that the team is responsible for. The team has the autonomy to act, experiment, and ship to maximise that metric. There is no committee approval required for normal operating decisions.</p>
+        <p class="body-text"><strong>Bounded blast radius.</strong> Leading a two-pizza team is a way for engineers to gain leadership experience in an environment where the consequences of failure are contained. Failures stay local. Lessons travel globally.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 07: CASE STUDY: TARGET ============ -->
+  <section class="case-section section" id="case">
+    <div class="container">
+      <div class="section-num">07  /  CASE STUDY</div>
+      <h2>Target's API Enablement: <em>architecture</em> changes everything.</h2>
+      <p class="section-lead">In 2012, Target Corporation could not get its core data out of its legacy systems. By 2015, the same company served seventeen billion API calls per month. The story shows what every concept in this chapter looks like when an organisation actually applies them.</p>
+
+      <div class="case-grid">
+        <div class="case-narrative">
+          <h3>The starting condition</h3>
+          <p>Heather Mickman, then Director of Development at Target, described the environment she inherited: <strong>"In the bad old days, it used to take ten different teams to provision a server at Target, and when things broke, we tended to stop making changes to prevent further issues, which of course makes everything worse."</strong></p>
+
+          <div class="case-quote">"The problem was that much of our core data, such as information on inventory, pricing, and stores, was locked up in legacy systems and mainframes. We often had multiple sources of truth, especially between e-commerce and our physical stores."</div>
+
+          <p>A new development team needed three to six months of manual testing to make sure they did not break anything critical, because of how many custom point-to-point integrations existed in a tightly coupled system. Engineering was waiting in queues, not delivering results.</p>
+        </div>
+
+        <div class="case-narrative">
+          <h3>The intervention</h3>
+          <p>Mickman led the formation of the API Enablement team. <strong>The mandate was to deliver new capabilities in days instead of months.</strong> She made three architectural decisions consistent with everything in this chapter.</p>
+
+          <p><strong>Cross-functional ownership.</strong> The team owned the entire stack, including operations. No tickets to other teams. No external dependencies on the critical path.</p>
+
+          <p><strong>Modern, loosely coupled tooling.</strong> Cassandra for the database. Kafka for messaging. Continuous integration and delivery for the deploy pipeline. <em>"When we asked for permission, we were told no, but we did it anyway because we knew we needed it."</em></p>
+
+          <p><strong>Engineering depth, not contract management.</strong> Mickman insisted on engineers, not contractors. People who could do the work, not people who could manage the work being done elsewhere.</p>
+        </div>
+      </div>
+
+      <div class="case-metrics">
+        <div class="case-metric">
+          <div class="case-metric-label">API growth</div>
+          <div class="case-metric-value">17B</div>
+          <div class="case-metric-meta">API calls per month by 2015, up from 1.5 billion the year before</div>
+        </div>
+        <div class="case-metric">
+          <div class="case-metric-label">Capabilities shipped</div>
+          <div class="case-metric-value">53</div>
+          <div class="case-metric-meta">New business capabilities, including Ship-to-Store, Gift Registry, Pinterest and Instacart integrations</div>
+        </div>
+        <div class="case-metric">
+          <div class="case-metric-label">Deployment cadence</div>
+          <div class="case-metric-value">80<span class="pct">/wk</span></div>
+          <div class="case-metric-meta">Routine deployments per week to support the platform's scaling needs</div>
+        </div>
+        <div class="case-metric">
+          <div class="case-metric-label">Holiday digital sales</div>
+          <div class="case-metric-value">+429<span class="pct">%</span></div>
+          <div class="case-metric-meta">Year-on-year growth, 2014 holiday season, on the new platform</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 08: KNOWLEDGE CHECK ============ -->
+  <section class="section quiz-section" id="quiz">
+    <div class="container-prose">
+      <div class="section-num">08  /  KNOWLEDGE CHECK</div>
+      <h2>Five questions. Test the <em>concepts</em>.</h2>
+      <p class="section-lead">Each question maps to one section of the chapter. Answers reveal a short explanation tied back to the text.</p>
+
+      <div class="quiz-card" data-q="1">
+        <div class="quiz-q">
+          <span class="q-num">QUESTION 01  /  THE LAW</span>
+          A research team has eight engineers. Five are assigned to product A, three to product B. According to Conway's Law, what should we expect of the resulting architectures?
+        </div>
+        <div class="quiz-options">
+          <button class="quiz-option" data-correct="false">Product A and B will share components because the team is small enough to coordinate</button>
+          <button class="quiz-option" data-correct="true">Product A's architecture will reflect a 5-part structure and B's will reflect a 3-part structure</button>
+          <button class="quiz-option" data-correct="false">The architectures will converge over time as engineers rotate</button>
+          <button class="quiz-option" data-correct="false">The two products will have identical architectures because they share leadership</button>
+        </div>
+        <div class="quiz-feedback">
+          <strong>Correct.</strong> Conway's original 1968 observation describes exactly this: a 5-person team produces a 5-phase compiler, a 3-person team produces a 3-phase compiler. The architecture mirrors the communication structure.
+        </div>
+      </div>
+
+      <div class="quiz-card" data-q="2">
+        <div class="quiz-q">
+          <span class="q-num">QUESTION 02  /  ORIENTATION</span>
+          A traditional IT organisation groups engineers by specialty: networking, database, server administration, QA, security. What is this orientation called and what is it optimised for?
+        </div>
+        <div class="quiz-options">
+          <button class="quiz-option" data-correct="false">Market orientation, optimised for speed of delivery</button>
+          <button class="quiz-option" data-correct="true">Functional orientation, optimised for cost</button>
+          <button class="quiz-option" data-correct="false">Matrix orientation, optimised for balance</button>
+          <button class="quiz-option" data-correct="false">Product orientation, optimised for customer outcomes</button>
+        </div>
+        <div class="quiz-feedback">
+          <strong>Correct.</strong> Functional orientation organises by specialty and looks efficient on headcount. The cost shows up as long lead times, queues, and poor handoffs across the value stream.
+        </div>
+      </div>
+
+      <div class="quiz-card" data-q="3">
+        <div class="quiz-q">
+          <span class="q-num">QUESTION 03  /  STAFF</span>
+          What is an E-shaped engineer in the DevOps Handbook framework?
+        </div>
+        <div class="quiz-options">
+          <button class="quiz-option" data-correct="false">An entry-level engineer with little experience but high potential</button>
+          <button class="quiz-option" data-correct="false">A pure specialist with deep expertise in one area only</button>
+          <button class="quiz-option" data-correct="true">An engineer with deep expertise in a few areas, broad experience, and proven execution</button>
+          <button class="quiz-option" data-correct="false">An engineer focused exclusively on enterprise architecture concerns</button>
+        </div>
+        <div class="quiz-feedback">
+          <strong>Correct.</strong> The four E's are Experience, Expertise, Exploration, and Execution. E-shaped engineers absorb variability, remove bottlenecks, and let teams plan with flexibility.
+        </div>
+      </div>
+
+      <div class="quiz-card" data-q="4">
+        <div class="quiz-q">
+          <span class="q-num">QUESTION 04  /  TEAM SIZE</span>
+          Why does Amazon's two-pizza team rule limit teams to roughly five to ten people?
+        </div>
+        <div class="quiz-options">
+          <button class="quiz-option" data-correct="false">Because larger teams require more managers and that is expensive</button>
+          <button class="quiz-option" data-correct="true">Because communication links scale combinatorially with team size and overwhelm shared understanding</button>
+          <button class="quiz-option" data-correct="false">Because pizza becomes harder to source for larger teams</button>
+          <button class="quiz-option" data-correct="false">Because Amazon's offices have limited meeting room capacity</button>
+        </div>
+        <div class="quiz-feedback">
+          <strong>Correct.</strong> A team of five has ten communication links. A team of ten has forty-five. The growth in coordination overhead is what destroys shared understanding and slows the team.
+        </div>
+      </div>
+
+      <div class="quiz-card" data-q="5">
+        <div class="quiz-q">
+          <span class="q-num">QUESTION 05  /  ARCHITECTURE</span>
+          A loosely coupled architecture is built around bounded contexts from Domain-Driven Design. What does this require of services?
+        </div>
+        <div class="quiz-options">
+          <button class="quiz-option" data-correct="false">Services share a common database schema for consistency</button>
+          <button class="quiz-option" data-correct="false">Services use shared internal data structures across the codebase</button>
+          <button class="quiz-option" data-correct="true">Services interact only through APIs and never share internal data structures or schemas</button>
+          <button class="quiz-option" data-correct="false">Services are versioned together to ensure compatibility</button>
+        </div>
+        <div class="quiz-feedback">
+          <strong>Correct.</strong> Bounded contexts mean each service has well-defined interfaces. Other services consume the API. They never reach into the internal representations. This is what allows independent deployment.
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ TAKEAWAYS ============ -->
+  <section class="takeaways">
+    <div class="container">
+      <div class="section-num">09  /  TAKEAWAYS</div>
+      <h2 style="font-family:var(--serif);font-size:48px;font-weight:300;letter-spacing:-0.02em;margin-bottom:24px">Six concepts to <em style="color:var(--copper);font-style:italic">remember</em>.</h2>
+
+      <div class="takeaway-list">
+        <div class="takeaway">
+          <div class="takeaway-num">01</div>
+          <h4>Architecture follows organisation</h4>
+          <p>Conway's Law is not a metaphor. It is a structural constraint. To redesign software, you must first redesign the team that builds it.</p>
+        </div>
+        <div class="takeaway">
+          <div class="takeaway-num">02</div>
+          <h4>Optimise for speed, not cost</h4>
+          <p>Functional orientation looks efficient on the org chart and produces queues in the value stream. Market orientation costs more in headcount and produces customer outcomes faster.</p>
+        </div>
+        <div class="takeaway">
+          <div class="takeaway-num">03</div>
+          <h4>Generalists beat specialists at flow</h4>
+          <p>I-shaped staff create bottlenecks. T-shaped and E-shaped staff absorb variability. The unit-cost difference is real and irrelevant.</p>
+        </div>
+        <div class="takeaway">
+          <div class="takeaway-num">04</div>
+          <h4>Fund products, not projects</h4>
+          <p>Project funding produces project behaviour: short-term thinking, no ownership of consequences, no continuity. Product funding produces engineering teams that live with what they build.</p>
+        </div>
+        <div class="takeaway">
+          <div class="takeaway-num">05</div>
+          <h4>Keep teams small</h4>
+          <p>The two-pizza rule limits coordination overhead and forces architecture to be modular. Both effects are intentional. Both effects compound over time.</p>
+        </div>
+        <div class="takeaway">
+          <div class="takeaway-num">06</div>
+          <h4>Loosely couple the architecture</h4>
+          <p>Small teams cannot move fast on top of a tightly coupled system. Bounded contexts and clean APIs are what makes independent deployment possible.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="brand">FOUNDATION<span class="dot">.</span>
+        <span class="brand-sub" style="color:rgba(255,255,255,0.4)">Education</span>
+      </div>
+      <p>Interactive learning modules grounded in the most influential books in software engineering, transformation, and management. Designed for executives and senior practitioners.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Source</h4>
+      <ul>
+        <li><a href="#">The DevOps Handbook</a></li>
+        <li><a href="#">Kim, Humble, Debois, Willis</a></li>
+        <li><a href="#">IT Revolution Press</a></li>
+        <li><a href="#">Chapter 7</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Practice</h4>
+      <ul>
+        <li><a href="#">Foundation Strategy Partners</a></li>
+        <li><a href="#">DevOps Advisory</a></li>
+        <li><a href="#">Lean Portfolio</a></li>
+        <li><a href="#">Engagement Model</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    Source material: Kim, G., Humble, J., Debois, P., &amp; Willis, J. (2016). <em>The DevOps Handbook: How to Create World-Class Agility, Reliability, and Security in Technology Organizations</em>. IT Revolution Press. This module is for educational use only and presents the chapter's frameworks as a learning resource.
+  </div>
+</footer>
+
+<script>
+/* ============ TAB SWITCHING ============ */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  });
+});
+
+/* ============ TEAM SIZE SIMULATOR ============ */
+const slider = document.getElementById('teamSlider');
+const teamGrid = document.getElementById('teamGrid');
+const teamSizeNum = document.getElementById('teamSizeNum');
+const commLinks = document.getElementById('commLinks');
+const overhead = document.getElementById('overhead');
+const dunbar = document.getElementById('dunbar');
+const teamVerdict = document.getElementById('teamVerdict');
+
+function updateTeam(n) {
+  teamSizeNum.textContent = n;
+
+  // Render dots
+  teamGrid.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'team-person';
+    if (n <= 5) dot.style.background = '#7FA88D';
+    else if (n <= 10) dot.style.background = '#B85C38';
+    else if (n <= 15) dot.style.background = '#C46757';
+    else dot.style.background = '#A84032';
+    teamGrid.appendChild(dot);
+  }
+
+  // Communication links: n*(n-1)/2
+  const links = (n * (n - 1)) / 2;
+  commLinks.textContent = links;
+
+  // Coordination overhead estimate (rough heuristic that grows with links)
+  const overheadPct = Math.min(Math.round(links * 0.5), 80);
+  overhead.innerHTML = overheadPct + '<span class="small">%</span>';
+
+  // Dunbar percentage
+  const dunbarPct = Math.round((n / 150) * 100);
+  dunbar.innerHTML = dunbarPct + '<span class="small">%</span>';
+
+  // Verdict
+  teamVerdict.classList.remove('warn', 'optimal');
+  if (n <= 4) {
+    teamVerdict.textContent = 'Below the optimal range. Communication is easy but the team may lack the diversity of skills needed for cross-functional ownership of a product or service.';
+    teamVerdict.classList.add('warn');
+  } else if (n <= 10) {
+    teamVerdict.textContent = 'Optimal range. A team this size can maintain shared understanding, deploy independently, and absorb new work without descending into coordination overhead. This is the two-pizza zone Amazon protects.';
+    teamVerdict.classList.add('optimal');
+  } else if (n <= 15) {
+    teamVerdict.textContent = 'Approaching the upper boundary. The team is starting to show fragmentation: side conversations, shadow sub-teams, longer alignment cycles. Consider splitting along bounded contexts.';
+    teamVerdict.classList.add('warn');
+  } else {
+    teamVerdict.textContent = 'Past the breakdown threshold. Communication links have grown beyond what the human brain can hold simultaneously. The team has effectively become several teams pretending to be one. Architecture and ownership will fragment with or without permission.';
+    teamVerdict.classList.add('warn');
+  }
+}
+
+slider.addEventListener('input', e => updateTeam(parseInt(e.target.value)));
+updateTeam(8);
+
+/* ============ ARCHITECTURE TOGGLE ============ */
+const archBtns = document.querySelectorAll('.arch-toggle button');
+const archDisplay = document.getElementById('archDisplay');
+archBtns.forEach(b => {
+  b.addEventListener('click', () => {
+    archBtns.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    if (b.dataset.arch === 'tight') {
+      archDisplay.innerHTML = `
+        <h3>Tightly coupled <em>architecture</em></h3>
+        <p>Every change ripples through every other service. Testing requires recreating the entire integrated system. Lead times measured in weeks or months. Developer productivity falls as system complexity grows.</p>
+
+        <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+          <rect x="40" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+          <text x="100" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service A</text>
+          <text x="100" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team A</text>
+          <rect x="180" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+          <text x="240" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service B</text>
+          <text x="240" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team B</text>
+          <rect x="320" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+          <text x="380" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service C</text>
+          <text x="380" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team C</text>
+          <rect x="460" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+          <text x="520" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service D</text>
+          <text x="520" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team D</text>
+          <rect x="600" y="40" width="120" height="50" fill="#F8F6F2" stroke="#0A1628" stroke-width="1.5"/>
+          <text x="660" y="62" text-anchor="middle" font-family="Fraunces" font-size="12" font-weight="500" fill="#0A1628">Service E</text>
+          <text x="660" y="78" text-anchor="middle" font-family="Manrope" font-size="9" fill="#5A6478">Team E</text>
+          <g stroke="#B85C38" stroke-width="1.5" fill="none">
+            <line x1="100" y1="90" x2="380" y2="170"/>
+            <line x1="240" y1="90" x2="380" y2="170"/>
+            <line x1="380" y1="90" x2="380" y2="170"/>
+            <line x1="520" y1="90" x2="380" y2="170"/>
+            <line x1="660" y1="90" x2="380" y2="170"/>
+            <path d="M 160 65 L 180 65" stroke-dasharray="3,3"/>
+            <path d="M 300 65 L 320 65" stroke-dasharray="3,3"/>
+            <path d="M 440 65 L 460 65" stroke-dasharray="3,3"/>
+            <path d="M 580 65 L 600 65" stroke-dasharray="3,3"/>
+          </g>
+          <ellipse cx="380" cy="200" rx="180" ry="40" fill="#B85C38"/>
+          <text x="380" y="200" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="500" fill="#FFFFFF">Shared monolithic database</text>
+          <text x="380" y="218" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.85)" font-style="italic">single schema · everyone reads and writes</text>
+          <text x="400" y="270" text-anchor="middle" font-family="Manrope" font-size="10" fill="#A84032" font-weight="600">Any change requires coordination across every team</text>
+        </svg>
+
+        <div style="margin-top:32px;padding:20px 24px;background:#FBE9E5;border-left:3px solid #A84032">
+          <div style="font-family:var(--mono);font-size:10px;color:#A84032;letter-spacing:0.15em;font-weight:600;text-transform:uppercase;margin-bottom:8px">SYMPTOMS</div>
+          <div style="font-family:var(--serif);font-style:italic;font-size:15px;color:#0A1628;line-height:1.5">Long lead times. Integration testing takes weeks. Developer productivity falls. Releases require coordination meetings. Teams sit idle waiting for other teams.</div>
+        </div>
+      `;
+    } else {
+      archDisplay.innerHTML = `
+        <h3>Loosely coupled <em>architecture</em></h3>
+        <p>Each service is independently deployable. Teams own their service end to end. Deployments happen continuously. The architecture supports the team structure rather than fighting it.</p>
+
+        <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+          <!-- Each service has its own database -->
+          <g>
+            <rect x="20" y="40" width="140" height="60" fill="#0A1628"/>
+            <text x="90" y="64" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Service A</text>
+            <text x="90" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="1" fill="#C9A961">BOUNDED CONTEXT</text>
+            <text x="90" y="94" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.7)">Team A · own DB</text>
+
+            <rect x="180" y="40" width="140" height="60" fill="#0A1628"/>
+            <text x="250" y="64" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Service B</text>
+            <text x="250" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="1" fill="#C9A961">BOUNDED CONTEXT</text>
+            <text x="250" y="94" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.7)">Team B · own DB</text>
+
+            <rect x="340" y="40" width="140" height="60" fill="#0A1628"/>
+            <text x="410" y="64" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Service C</text>
+            <text x="410" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="1" fill="#C9A961">BOUNDED CONTEXT</text>
+            <text x="410" y="94" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.7)">Team C · own DB</text>
+
+            <rect x="500" y="40" width="140" height="60" fill="#0A1628"/>
+            <text x="570" y="64" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Service D</text>
+            <text x="570" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="1" fill="#C9A961">BOUNDED CONTEXT</text>
+            <text x="570" y="94" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.7)">Team D · own DB</text>
+
+            <rect x="660" y="40" width="120" height="60" fill="#0A1628"/>
+            <text x="720" y="64" text-anchor="middle" font-family="Fraunces" font-size="13" font-weight="500" fill="#FFFFFF">Service E</text>
+            <text x="720" y="80" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="0.8" fill="#C9A961">BOUNDED</text>
+            <text x="720" y="94" text-anchor="middle" font-family="Manrope" font-size="9" fill="rgba(255,255,255,0.7)">Team E · own DB</text>
+          </g>
+
+          <!-- API edges between services (clean, well-defined) -->
+          <g stroke="#B85C38" stroke-width="1.5" fill="none">
+            <line x1="160" y1="70" x2="180" y2="70"/>
+            <line x1="320" y1="70" x2="340" y2="70"/>
+            <line x1="480" y1="70" x2="500" y2="70"/>
+            <line x1="640" y1="70" x2="660" y2="70"/>
+          </g>
+          <text x="170" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#B85C38">API</text>
+          <text x="330" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#B85C38">API</text>
+          <text x="490" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#B85C38">API</text>
+          <text x="650" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="8" fill="#B85C38">API</text>
+
+          <!-- Each team deploys independently -->
+          <g stroke="#2D5F4E" stroke-width="1.5" stroke-dasharray="4,3" fill="none">
+            <line x1="90" y1="100" x2="90" y2="180"/>
+            <line x1="250" y1="100" x2="250" y2="180"/>
+            <line x1="410" y1="100" x2="410" y2="180"/>
+            <line x1="570" y1="100" x2="570" y2="180"/>
+            <line x1="720" y1="100" x2="720" y2="180"/>
+          </g>
+
+          <!-- Production -->
+          <rect x="20" y="190" width="760" height="50" fill="#F8F6F2" stroke="#2D5F4E" stroke-width="2"/>
+          <text x="400" y="214" text-anchor="middle" font-family="Fraunces" font-size="14" font-weight="500" fill="#0A1628">Production</text>
+          <text x="400" y="230" text-anchor="middle" font-family="JetBrains Mono" font-size="9" letter-spacing="1.5" fill="#2D5F4E">EACH TEAM DEPLOYS INDEPENDENTLY · CONTINUOUS DELIVERY</text>
+
+          <text x="400" y="270" text-anchor="middle" font-family="Manrope" font-size="10" fill="#2D5F4E" font-weight="600">No coordination required for routine changes</text>
+        </svg>
+
+        <div style="margin-top:32px;padding:20px 24px;background:#E8F0EC;border-left:3px solid #2D5F4E">
+          <div style="font-family:var(--mono);font-size:10px;color:#2D5F4E;letter-spacing:0.15em;font-weight:600;text-transform:uppercase;margin-bottom:8px">PROPERTIES</div>
+          <div style="font-family:var(--serif);font-style:italic;font-size:15px;color:#0A1628;line-height:1.5">Independent deployment. Bounded contexts. APIs as the only contract. Teams that own data and infrastructure end-to-end. Failures stay local.</div>
+        </div>
+      `;
+    }
+  });
+});
+
+/* ============ QUIZ ============ */
+document.querySelectorAll('.quiz-card').forEach(card => {
+  const options = card.querySelectorAll('.quiz-option');
+  const feedback = card.querySelector('.quiz-feedback');
+  options.forEach(opt => {
+    opt.addEventListener('click', () => {
+      if (card.classList.contains('answered')) return;
+      card.classList.add('answered');
+      const isCorrect = opt.dataset.correct === 'true';
+      options.forEach(o => {
+        o.classList.add('disabled');
+        if (o.dataset.correct === 'true') o.classList.add('correct');
+        else if (o === opt) o.classList.add('wrong');
+      });
+      feedback.classList.add('show');
+      if (!isCorrect) {
+        feedback.innerHTML = '<strong>Not quite.</strong> ' + feedback.innerHTML.replace('<strong>Correct.</strong> ', '');
+      }
+    });
+  });
+});
+
+/* ============ ACTIVE NAV LINK ============ */
+const sections = document.querySelectorAll('.section, .case-section, .arch-section, .takeaways, .quiz-section');
+const jumpLinks = document.querySelectorAll('.jump-link');
+window.addEventListener('scroll', () => {
+  let active = null;
+  sections.forEach(s => {
+    const rect = s.getBoundingClientRect();
+    if (rect.top <= 150 && rect.bottom > 150) active = s.id;
+  });
+  jumpLinks.forEach(l => {
+    l.classList.toggle('active', l.getAttribute('href') === '#' + active);
+  });
+});
+</script>
+
+</body>
+</html>
